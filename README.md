@@ -13,6 +13,7 @@
 8. GUIは実装せず、CUIを中心とする。<br>
 
 ## DevEnvパッケージ
+ビルドに必要なもの
 ```
 sudo pacman -S --needed \
     base-devel \
@@ -30,27 +31,31 @@ sudo pacman -S --needed \
     elfutils
 ```
 
-## ディレクトリつりー（予想図）
+## ディレクトリつりー
 ```
-selfMadeOS/
-├── boot/
-│   └── loader/
-├── kernel/
-│   ├── arch/
-│   │   └── x86_64/
-│   ├── mm/
-│   ├── drivers/
-│   ├── lib/
-│   └── main.cpp
-├── include/
-│   └── myos/
-├── userland/
-├── scripts/
-├── build/
-├── Makefile
+.
+├── build
+│   ├── esp
+│   │   └── EFI
+│   │       └── BOOT
+│   │           └── BOOTX64.EFI
+│   └── uefi
+│       └── OVMF_VARS.fd
+├── MyOSPkg
+│   ├── Boot
+│   │   └── Loader
+│   │       ├── Loader.c
+│   │       └── Loader.inf
+│   ├── Include
+│   │   └── MyOS
+│   ├── MyOSPkg.dec
+│   └── MyOSPkg.dsc
 └── README.md
+
+11 directories, 7 files
 ```
-`build/`はビルドしたもの専用
+`build/`はビルドしたもの専用、中身の殆どはgitignore非追跡 <br>
+`MyOSPkg/` はedk2にこのディレクトリを指すシンボリックリンクを立てる。
 
 ## edk2について
 
@@ -62,14 +67,23 @@ selfMadeOS/
 
 その後edk2の中の
 `edksetup.sh`
-をsource
+をsourceで実行
 
-## qemuでuefi実行
+### edk2ビルド
 
+edk2で
+
+`build -p [.dscへのパス] -a X64 -t GCC`
+
+## qemuでuefi実行、現状bootloader
+
+edk2の`OVMF_VARS.fd`を`boot/uefi/`に置く
 ```
 qemu-system-x86_64 \
     -machine q35 \
     -m 1024 \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
-    -drive if=pflash,format=raw,file=OVMF_VARS.fd
+    -drive if=pflash,format=raw,file=OVMF_VARS.fd \
+    -drive format=raw,file=fat:rw:../esp
 ```
+このとき、`/esp`より下のディレクトリはリムーバブルメディアである。
